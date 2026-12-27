@@ -19,7 +19,7 @@ local problems = Button("Problems", {
     icon = "",
     sc = "p",
     on_press = function()
-        cmd.set_menu_page("problems")
+        cmd.problems_page()
     end,
     expandable = true,
 })

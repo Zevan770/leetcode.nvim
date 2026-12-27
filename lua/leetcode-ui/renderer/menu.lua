@@ -9,6 +9,7 @@ local api = vim.api
 ---@class lc.ui.Menu : lc.ui.Renderer
 ---@field cursor lc-menu.cursor
 ---@field maps table
+---@field page_name? string
 local Menu = Renderer:extend("LeetMenu")
 
 local function tbl_keys(t)
@@ -112,8 +113,12 @@ function Menu:set_page(name)
     self:cursor_reset()
 
     local ok, page = pcall(require, "leetcode-ui.group.page." .. name)
+    if ok and type(page) == "function" then
+        ok, page = pcall(page)
+    end
     if ok then
         self:replace({ page })
+        self.page_name = name
     else
         log.error(page)
     end

@@ -40,6 +40,11 @@
 
 ---@alias lc.picker { provider?: "fzf-lua" | "telescope" | "snacks-picker" }
 
+---@class lc.ProblemList
+---@field name? string
+---@field slug? string
+---@field url? string
+
 ---@class lc.UserConfig
 local M = {
     ---@type string
@@ -64,6 +69,9 @@ local M = {
     plugins = {
         non_standalone = false,
     },
+
+    ---@type (string|lc.ProblemList)[]
+    problem_lists = {},
 
     ---@type boolean
     logging = true,

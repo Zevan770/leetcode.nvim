@@ -20,6 +20,8 @@ https://github.com/kawre/leetcode.nvim/assets/69250723/aee6584c-e099-4409-b114-1
 
 - 🔀 support for daily and random questions
 
+- 🗂️ support for joined study plans and configured problem lists
+
 - 💾 caching for optimized performance
 
 ## 📬 Requirements
@@ -87,6 +89,9 @@ To see full configuration types see [template.lua](./lua/leetcode/config/templat
     plugins = {
         non_standalone = false,
     },
+
+    ---@type (string|lc.ProblemList)[]
+    problem_lists = {},
 
     ---@type boolean
     logging = true,
@@ -246,6 +251,22 @@ plugins = {
 },
 ```
 
+### problem_lists
+
+Problem lists to show in the dashboard and in `:Leet studyplan`.
+Each entry can be a slug or URL, or a table with `name`, `slug` or `url`.
+
+```lua
+problem_lists = {
+    { name = "NeetCode 150", url = "https://leetcode.com/problem-list/rr2ss0g5/" },
+    { name = "面试高频 264", slug = "1FR34PXs" },
+    "2cktk2p",
+},
+```
+
+Requests use the currently configured domain (`cn.enabled`), so list slugs must
+exist on [leetcode.com][leetcode] or [leetcode.cn] accordingly.
+
 ### logging
 
 Whether to log [leetcode.nvim] status notifications
@@ -371,6 +392,17 @@ image_support = true,
 - `random` opens a random question
 
 - `daily` opens the question of today problem
+
+- `studyplan` opens the picker of the current study plan/problem list; if no
+  collection is selected yet, opens a collection selector with joined study
+  plans and configured problem lists
+
+- `next` opens the next question in the current study plan/problem list
+
+- `prev` opens the previous question in the current study plan/problem list
+
+- `next!` / `prev!` same as `next` / `prev`, but reuses the current question tab
+  instead of opening a new tab (`:Leet! next` / `:Leet! prev` also work)
 
 - `list` opens a picker with all available leetcode problems
 

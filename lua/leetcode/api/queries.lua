@@ -179,4 +179,67 @@ queries.session_progress = [[
         }
     ]]
 
+queries.studyplan_user_progresses = [[
+        query studyPlanV2UserProgresses(
+            $progressType: PlanUserProgressTypeEnum!
+            $offset: Int!
+            $limit: Int!
+        ) {
+            studyPlanV2UserProgresses(
+                progressType: $progressType
+                offset: $offset
+                limit: $limit
+            ) {
+                hasMore
+                total
+                planUserProgresses {
+                    plan {
+                        slug
+                        name
+                        questionNum
+                    }
+                    finishedQuestionNum
+                }
+            }
+        }
+    ]]
+
+queries.studyplan_detail = [[
+        query studyPlanV2Detail($planSlug: String!) {
+            studyPlanV2Detail(planSlug: $planSlug) {
+                name
+                questionNum
+                planSubGroups {
+                    name
+                    slug
+                    questions {
+                        titleSlug
+                    }
+                }
+            }
+        }
+    ]]
+
+queries.problem_list = [[
+        query favoriteQuestionList(
+            $favoriteSlug: String!
+            $limit: Int
+            $skip: Int
+            $version: String = "v2"
+        ) {
+            favoriteQuestionList(
+                favoriteSlug: $favoriteSlug
+                limit: $limit
+                skip: $skip
+                version: $version
+            ) {
+                totalLength
+                hasMore
+                questions {
+                    titleSlug
+                }
+            }
+        }
+    ]]
+
 return queries

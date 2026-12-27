@@ -16,7 +16,7 @@ return function(questions, opts)
     end
 
     fzf.fzf_exec(items, {
-        prompt = t("Select a Question") .. "> ",
+        prompt = (opts and opts.title or t("Select a Question")) .. "> ",
         winopts = {
             height = question_picker.height,
             width = question_picker.width,

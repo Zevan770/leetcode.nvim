@@ -30,7 +30,7 @@ function MenuButton:init(text, opts)
     end
 
     local len = vim.api.nvim_strwidth(self:content()) + vim.api.nvim_strwidth(opts.sc or "")
-    local padding = (" "):rep(opts.width - len)
+    local padding = (" "):rep(math.max(opts.width - len, 0))
 
     self:append(padding)
     if opts.sc then

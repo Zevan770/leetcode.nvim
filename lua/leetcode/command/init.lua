@@ -203,9 +203,201 @@ function cmd.set_menu_page(page)
     _Lc_state.menu:set_page(page)
 end
 
+function cmd.problems_page()
+    cmd.set_menu_page("problems")
+
+    require("leetcode.collection").refresh_joined(function(_, err)
+        if err then
+            log.err(err)
+        end
+
+        local menu = _Lc_state.menu
+        if menu and menu.page_name == "problems" then
+            menu:set_page("problems")
+        end
+    end)
+end
+
+function cmd.open_collection_picker(collection)
+    local problemlist = require("leetcode.cache.problemlist")
+    local picker = require("leetcode.picker")
+    local collection_module = require("leetcode.collection")
+
+    local order = {}
+    for i, slug in ipairs(collection.questions or {}) do
+        order[slug] = i
+    end
+
+    local questions = vim.tbl_filter(function(q)
+        return order[q.title_slug] ~= nil
+    end, problemlist.get())
+
+    if #questions == 0 then
+        return log.warn(("No cached questions found for `%s`"):format(collection.name))
+    end
+
+    table.sort(questions, function(a, b)
+        return order[a.title_slug] < order[b.title_slug]
+    end)
+
+    picker.question(questions, {
+        title = collection_module.title(collection),
+    })
+end
+
+function cmd.open_collection(item)
+    require("leetcode.utils").auth_guard()
+
+    local collections = require("leetcode.collection")
+    collections.load_detail(item, function(collection, err)
+        if err then
+            return log.err(err)
+        end
+
+        collections.set_current(collection)
+        cmd.open_collection_picker(collection)
+    end)
+end
+
 function cmd.start_user_session() --
     cmd.set_menu_page("menu")
     config.stats.update()
+    require("leetcode.collection").refresh_joined(function(_, err)
+        if err then
+            log.err(err)
+        end
+    end)
+end
+
+function cmd.studyplan()
+    require("leetcode.utils").auth_guard()
+
+    local collections = require("leetcode.collection")
+    local current = collections.current()
+    if current then
+        return cmd.open_collection_picker(current)
+    end
+
+    local function choose(items)
+        if vim.tbl_isempty(items) then
+            return log.warn(
+                "No study plans or problem lists available. Join a study plan on the website or add a problem list in config."
+            )
+        end
+
+        local picker = require("leetcode.picker")
+        picker.collection(items, function(item)
+            if not item then
+                return
+            end
+            cmd.open_collection(item)
+        end)
+    end
+
+    collections.refresh_joined(function(_, err)
+        if err then
+            log.err(err)
+        end
+        choose(collections.dashboard_items())
+    end)
+end
+
+---@param old_question lc.ui.Question
+---@param item lc.cache.Question
+local function open_reusing_tab(old_question, item)
+    local api = vim.api
+    local old_tab = api.nvim_get_current_tabpage()
+    local old_num = api.nvim_tabpage_get_number(old_tab)
+    local tabs_before = {}
+    for _, tab in ipairs(api.nvim_list_tabpages()) do
+        tabs_before[tab] = true
+    end
+
+    local Question = require("leetcode-ui.question")
+    local next_question = Question(item)
+    local loaded = next_question:mount()
+
+    local new_tab = api.nvim_get_current_tabpage()
+    if not new_tab or new_tab == old_tab then
+        return loaded
+    end
+
+    if not api.nvim_tabpage_is_valid(old_tab) then
+        return loaded
+    end
+
+    if not tabs_before[new_tab] then
+        local new_num = api.nvim_tabpage_get_number(new_tab)
+        local target_num = old_num
+        if new_num < target_num then
+            target_num = target_num - 1
+        end
+        if new_num ~= target_num then
+            vim.cmd(("tabmove %d"):format(math.max(target_num - 1, 0)))
+        end
+    end
+
+    if api.nvim_tabpage_is_valid(old_tab) then
+        old_question:unmount()
+    end
+
+    if api.nvim_tabpage_is_valid(new_tab) then
+        api.nvim_set_current_tabpage(new_tab)
+    end
+
+    return loaded
+end
+
+---@param delta integer
+---@param reuse boolean
+function cmd.navigate(delta, reuse)
+    local utils = require("leetcode.utils")
+    utils.auth_guard()
+
+    local collections = require("leetcode.collection")
+    local current = collections.current()
+    if not current then
+        return log.warn("No current study plan. Open one from the menu or run `:Leet studyplan`.")
+    end
+
+    local question = utils.curr_question()
+    if not question then
+        return
+    end
+
+    local title_slug = question.cache and question.cache.title_slug
+        or (question.q and question.q.title_slug)
+    local target_slug, err = collections.adjacent(current, title_slug, delta)
+    if err then
+        return log.warn(err)
+    end
+
+    local problemlist = require("leetcode.cache.problemlist")
+    local ok, item = pcall(problemlist.get_by_title_slug, target_slug)
+    if not ok or not item then
+        return log.warn(("Problem `%s` not found. Try updating cache?"):format(target_slug))
+    end
+
+    if item.paid_only and not config.auth.is_premium then
+        return log.warn("Question is for premium users only")
+    end
+
+    if reuse then
+        open_reusing_tab(question, item)
+    else
+        local Question = require("leetcode-ui.question")
+        Question(item):mount()
+    end
+end
+
+---@param options? table
+function cmd.next(options)
+    cmd.navigate(1, options and options.reuse == true)
+end
+
+---@param options? table
+function cmd.prev(options)
+    cmd.navigate(-1, options and options.reuse == true)
 end
 
 function cmd.question_tabs()
@@ -567,9 +759,15 @@ end
 
 function cmd.exec(args)
     local cmds = cmd.commands
-
     local options = vim.empty_dict()
+    local reuse = args.bang == true
+
     for s in vim.gsplit(args.args:lower(), "%s+", { trimempty = true }) do
+        if s:sub(-1) == "!" then
+            reuse = true
+            s = s:sub(1, -2)
+        end
+
         local opt = vim.split(s, "=")
 
         if opt[2] then
@@ -579,6 +777,10 @@ function cmd.exec(args)
         else
             break
         end
+    end
+
+    if reuse then
+        options.reuse = true
     end
 
     if cmds and type(cmds[1]) == "function" then
@@ -612,6 +814,9 @@ cmd.commands = {
     test = { cmd.q_run },
     submit = { cmd.q_submit },
     daily = { cmd.qot },
+    studyplan = { cmd.studyplan },
+    next = { cmd.next },
+    prev = { cmd.prev },
     yank = { cmd.yank },
     open = { cmd.open },
     reset = { cmd.reset },
