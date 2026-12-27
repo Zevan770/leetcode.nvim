@@ -38,6 +38,7 @@ local log = require("leetcode.logger")
 ---@field updated_at integer
 
 ---@class lc.Collection.Cache
+---@field schema integer
 ---@field version string
 ---@field updated_at integer
 ---@field collections table<string, lc.Collection.CacheEntry>
@@ -45,6 +46,8 @@ local log = require("leetcode.logger")
 
 ---@class lc.Collection
 local C = {}
+
+local CACHE_SCHEMA = 1
 
 local memory = {
     cache = nil, ---@type lc.Collection.Cache?
@@ -88,6 +91,7 @@ local function get_cache()
     end
 
     memory.cache = {
+        schema = CACHE_SCHEMA,
         version = config.version,
         updated_at = os.time(),
         collections = {},
@@ -98,8 +102,14 @@ local function get_cache()
         local ok, contents = pcall(file.read, file)
         if ok and type(contents) == "string" then
             local decoded_ok, parsed = pcall(vim.json.decode, contents)
-            if decoded_ok and type(parsed) == "table" and parsed.version == config.version then
+            if
+                decoded_ok
+                and type(parsed) == "table"
+                and parsed.schema == CACHE_SCHEMA
+                and parsed.version == config.version
+            then
                 memory.cache = {
+                    schema = CACHE_SCHEMA,
                     version = config.version,
                     updated_at = parsed.updated_at or memory.cache.updated_at,
                     collections = type(parsed.collections) == "table" and parsed.collections or {},

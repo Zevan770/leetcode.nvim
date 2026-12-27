@@ -225,12 +225,14 @@ queries.problem_list = [[
             $favoriteSlug: String!
             $limit: Int
             $skip: Int
+            $sortBy: QuestionSortByInput
             $version: String = "v2"
         ) {
             favoriteQuestionList(
                 favoriteSlug: $favoriteSlug
                 limit: $limit
                 skip: $skip
+                sortBy: $sortBy
                 version: $version
             ) {
                 totalLength

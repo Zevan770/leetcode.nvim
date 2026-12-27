@@ -130,6 +130,10 @@ function Collections.problem_list(slug, cb)
             favoriteSlug = slug,
             limit = PAGE_SIZE,
             skip = skip,
+            sortBy = {
+                sortField = "CUSTOM",
+                sortOrder = "ASCENDING",
+            },
         }, {
             callback = function(res, err)
                 if err then
