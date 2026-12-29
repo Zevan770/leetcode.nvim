@@ -9,7 +9,7 @@ local ui_utils = require("leetcode-ui.utils")
 local config = require("leetcode.config")
 local log = require("leetcode.logger")
 
----@alias lc.editor.section "imports" | "code"
+---@alias lc.editor.section "imports" | "template" | "code"
 
 ---@class lc.ui.Question
 ---@field file Path
@@ -197,6 +197,36 @@ function Question:inject_imports()
     return not vim.tbl_isempty(merged) and merged or nil
 end
 
+---@return string[]?
+function Question:inject_template()
+    local inject = config.user.injector[self.lang] or {}
+    local template = inject.template
+
+    if type(template) == "function" then
+        template = template()
+    end
+
+    if template == nil then
+        return nil
+    end
+
+    if type(template) == "string" then
+        template = vim.split(template, "\n", { plain = true })
+    end
+
+    if type(template) ~= "table" or not vim.islist(template) then
+        log.error("Invalid template format for language: " .. self.lang)
+        return nil
+    end
+
+    template = vim.deepcopy(template)
+    while #template > 0 and template[#template] == "" do
+        table.remove(template)
+    end
+
+    return not vim.tbl_isempty(template) and template or nil
+end
+
 ---@param before boolean
 ---@return string?
 function Question:inject(before)
@@ -249,6 +279,11 @@ function Question:injector(code)
     local before = self:inject(true)
     if before then
         table.insert(parts, 1, before)
+    end
+
+    local template = self:inject_template()
+    if template then
+        table.insert(parts, 1, self:editor_section(table.concat(template, "\n"), "template"))
     end
 
     local imports = self:inject_imports()
@@ -416,8 +451,34 @@ function Question:editor_submit_lines(submit)
     local range = self:editor_section_range("code")
     assert(range.complete, "Code section not found")
 
-    local prefix = not submit and ("\n"):rep(range.start_i - 1) or ""
-    return prefix .. table.concat(range.lines, "\n", range.start_i, range.end_i)
+    local template = self:editor_section_range("template")
+    local has_template = template.complete and template.start_i <= template.end_i
+
+    if not has_template then
+        local prefix = not submit and ("\n"):rep(range.start_i - 1) or ""
+        return prefix .. table.concat(range.lines, "\n", range.start_i, range.end_i)
+    end
+
+    if submit then
+        local template_lines = table.concat(template.lines, "\n", template.start_i, template.end_i)
+        local code_lines = table.concat(range.lines, "\n", range.start_i, range.end_i)
+        if template_lines == "" then
+            return code_lines
+        end
+        return template_lines .. "\n" .. code_lines
+    end
+
+    local lines = {}
+    for i = 1, range.end_i do
+        lines[i] = ""
+    end
+    for i = template.start_i, template.end_i do
+        lines[i] = template.lines[i]
+    end
+    for i = range.start_i, range.end_i do
+        lines[i] = range.lines[i]
+    end
+    return table.concat(lines, "\n")
 end
 
 ---@param self lc.ui.Question

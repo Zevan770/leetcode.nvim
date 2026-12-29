@@ -34,7 +34,7 @@
 
 ---@alias lc.direction "col" | "row"
 
----@alias lc.inject { gap?: number, imports?: (fun(default_imports: string[]): string[])|string|string[], before?: string|string[], after?: string|string[] }
+---@alias lc.inject { gap?: number, imports?: (fun(default_imports: string[]): string[])|string|string[], template?: (fun(): string|string[])|string|string[], before?: string|string[], after?: string|string[] }
 
 ---@alias lc.storage table<"cache"|"home", string>
 

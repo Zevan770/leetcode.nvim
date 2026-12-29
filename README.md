@@ -291,6 +291,9 @@ Inject code before or after your solution, injected code won't be submitted or r
 Imports will be injected at the top of the buffer, automatically
 folded by default.
 
+Template code is injected between imports and the solution. Unlike other injected
+code, it is submitted and run together with your solution.
+
 ```lua
 injector = { ---@type table<lc.lang, lc.inject>
     ["python3"] = {
@@ -298,6 +301,7 @@ injector = { ---@type table<lc.lang, lc.inject>
             vim.list_extend(default_imports, { "from .leetcode import *" })
             return default_imports
         end,
+        template = { "from math import gcd" },
         after = { "def test():", "    print('test')" },
     },
     ["cpp"] = {
@@ -305,6 +309,9 @@ injector = { ---@type table<lc.lang, lc.inject>
             -- return a different list to omit default imports
             return { "#include <bits/stdc++.h>", "using namespace std;" }
         end,
+        template = [[
+#define DEBUG
+]],
         after = "int main() {}",
     },
 },
