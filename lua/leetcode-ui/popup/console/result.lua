@@ -1,10 +1,12 @@
-local ConsolePopup = require("leetcode-ui.popup.console")
 local ResultLayout = require("leetcode-ui.renderer.result")
 local t = require("leetcode.translator")
 
 local problemlist = require("leetcode.cache.problemlist")
 local log = require("leetcode.logger")
 local config = require("leetcode.config")
+local ConsolePopup = require(
+    config.user.console.float and "leetcode-ui.popup.console" or "leetcode-ui.split.console"
+)
 
 ---@class lc.ui.Console.ResultPopup : lc.ui.Console.Popup
 ---@field renderer lc.ui.Result

@@ -90,11 +90,19 @@ local M = {
     console = {
         open_on_runcode = true, ---@type boolean
 
+        float = false, ---@type boolean
+
         dir = "row", ---@type lc.direction
 
         size = { ---@type lc.size
             width = "90%",
             height = "75%",
+        },
+
+        split = {
+            position = "bottom", ---@type lc.position
+
+            size = "35%", ---@type lc.size
         },
 
         result = {

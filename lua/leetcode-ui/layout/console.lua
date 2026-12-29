@@ -2,7 +2,6 @@ local Testcase = require("leetcode-ui.popup.console.testcase")
 local Result = require("leetcode-ui.popup.console.result")
 local NuiLayout = require("nui.layout")
 local Layout = require("leetcode-ui.layout")
-local Popup = require("leetcode-ui.popup")
 
 local config = require("leetcode.config")
 local keys = config.user.keys
@@ -15,6 +14,45 @@ local log = require("leetcode.logger")
 ---@field result lc.ui.Console.ResultPopup
 ---@field popups lc.ui.Console.Popup[]
 local ConsoleLayout = Layout:extend("LeetConsoleLayout")
+
+local function is_float()
+    return config.user.console.float
+end
+
+local function layout_options()
+    if is_float() then
+        return {
+            relative = "editor",
+            position = "50%",
+            size = config.user.console.size,
+        }
+    end
+
+    local split = config.user.console.split or {}
+    local position = split.position or "bottom"
+    local size = split.size or "35%"
+    local dimension
+    if type(size) == "table" then
+        dimension = size
+    elseif position == "left" or position == "right" then
+        dimension = { width = size }
+    else
+        dimension = { height = size }
+    end
+
+    return {
+        relative = "editor",
+        position = position,
+        size = dimension,
+    }
+end
+
+local function console_box(self)
+    return NuiLayout.Box({
+        NuiLayout.Box(self.testcase, { size = config.user.console.testcase.size }),
+        NuiLayout.Box(self.result, { size = config.user.console.result.size }),
+    }, { dir = config.user.console.dir })
+end
 
 function ConsoleLayout:unmount() --
     ConsoleLayout.super.unmount(self)
@@ -35,11 +73,16 @@ function ConsoleLayout:hide()
     end)
 end
 
+function ConsoleLayout:show()
+    ConsoleLayout.super.show(self)
+
+    if not is_float() then
+        self.testcase:focus()
+    end
+end
+
 function ConsoleLayout:mount()
-    self:update(NuiLayout.Box({
-        NuiLayout.Box(self.testcase, { size = config.user.console.testcase.size }),
-        NuiLayout.Box(self.result, { size = config.user.console.result.size }),
-    }, { dir = config.user.console.dir }))
+    self._.box = console_box(self)
 
     ConsoleLayout.super.mount(self)
 
@@ -98,18 +141,7 @@ function ConsoleLayout:init(parent)
     self.result = Result(self)
     self.popups = { self.testcase, self.result }
 
-    ConsoleLayout.super.init(
-        self,
-        {
-            relative = "editor",
-            position = "50%",
-            size = config.user.console.size,
-        },
-        NuiLayout.Box({
-            NuiLayout.Box(self.testcase, { size = config.user.console.testcase.size }),
-            NuiLayout.Box(self.result, { size = config.user.console.result.size }),
-        }, { dir = config.user.console.dir })
-    )
+    ConsoleLayout.super.init(self, layout_options(), console_box(self))
 end
 
 ---@type fun(parent: lc.ui.Question): lc.ui.Console

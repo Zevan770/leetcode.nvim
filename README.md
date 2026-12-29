@@ -110,11 +110,19 @@ To see full configuration types see [template.lua](./lua/leetcode/config/templat
     console = {
         open_on_runcode = true, ---@type boolean
 
+        float = false, ---@type boolean -- use a floating window instead of a split
+
         dir = "row", ---@type lc.direction
 
         size = { ---@type lc.size
             width = "90%",
             height = "75%",
+        },
+
+        split = {
+            position = "bottom", ---@type lc.position -- relative to the editor
+
+            size = "35%", ---@type lc.size
         },
 
         result = {
@@ -373,7 +381,7 @@ image_support = true,
 
 - `exit` close [leetcode.nvim]
 
-- `console` opens console pop-up for currently opened question
+- `console` toggles console for currently opened question (split below the editor/description by default, or a pop-up with `console.float = true`)
 
 - `info` opens a pop-up containing information about the currently opened question
 
