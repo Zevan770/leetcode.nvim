@@ -9,7 +9,7 @@ local ui_utils = require("leetcode-ui.utils")
 local config = require("leetcode.config")
 local log = require("leetcode.logger")
 
----@alias lc.editor.section "imports" | "template" | "code"
+---@alias lc.editor.section "imports" | "template" | "run_template" | "code"
 
 ---@class lc.ui.Question
 ---@field file Path
@@ -197,10 +197,12 @@ function Question:inject_imports()
     return not vim.tbl_isempty(merged) and merged or nil
 end
 
+---@param name? "template" | "run_template"
 ---@return string[]?
-function Question:inject_template()
+function Question:inject_template(name)
+    name = name or "template"
     local inject = config.user.injector[self.lang] or {}
-    local template = inject.template
+    local template = inject[name]
 
     if type(template) == "function" then
         template = template()
@@ -215,7 +217,7 @@ function Question:inject_template()
     end
 
     if type(template) ~= "table" or not vim.islist(template) then
-        log.error("Invalid template format for language: " .. self.lang)
+        log.error(("Invalid %s format for language: %s"):format(name, self.lang))
         return nil
     end
 
@@ -273,23 +275,29 @@ end
 ---@param code string
 function Question:injector(code)
     local inject = config.user.injector[self.lang] or {}
-
-    local parts = { self:editor_section(code, "code") }
-
-    local before = self:inject(true)
-    if before then
-        table.insert(parts, 1, before)
-    end
-
-    local template = self:inject_template()
-    if template then
-        table.insert(parts, 1, self:editor_section(table.concat(template, "\n"), "template"))
-    end
+    local parts = {}
 
     local imports = self:inject_imports()
     if imports then
-        table.insert(parts, 1, self:editor_section(table.concat(imports, "\n"), "imports"))
+        table.insert(parts, self:editor_section(table.concat(imports, "\n"), "imports"))
     end
+
+    local run_template = self:inject_template("run_template")
+    if run_template then
+        table.insert(parts, self:editor_section(table.concat(run_template, "\n"), "run_template"))
+    end
+
+    local template = self:inject_template("template")
+    if template then
+        table.insert(parts, self:editor_section(table.concat(template, "\n"), "template"))
+    end
+
+    local before = self:inject(true)
+    if before then
+        table.insert(parts, before)
+    end
+
+    table.insert(parts, self:editor_section(code, "code"))
 
     local after = self:inject(false)
     if after then
@@ -452,28 +460,41 @@ function Question:editor_submit_lines(submit)
     assert(range.complete, "Code section not found")
 
     local template = self:editor_section_range("template")
+    local run_template = self:editor_section_range("run_template")
     local has_template = template.complete and template.start_i <= template.end_i
-
-    if not has_template then
-        local prefix = not submit and ("\n"):rep(range.start_i - 1) or ""
-        return prefix .. table.concat(range.lines, "\n", range.start_i, range.end_i)
-    end
+    local has_run_template = run_template.complete and run_template.start_i <= run_template.end_i
+    local code_lines = table.concat(range.lines, "\n", range.start_i, range.end_i)
 
     if submit then
+        if not has_template then
+            return code_lines
+        end
+
         local template_lines = table.concat(template.lines, "\n", template.start_i, template.end_i)
-        local code_lines = table.concat(range.lines, "\n", range.start_i, range.end_i)
         if template_lines == "" then
             return code_lines
         end
         return template_lines .. "\n" .. code_lines
     end
 
+    if not has_template and not has_run_template then
+        local prefix = ("\n"):rep(range.start_i - 1)
+        return prefix .. code_lines
+    end
+
     local lines = {}
     for i = 1, range.end_i do
         lines[i] = ""
     end
-    for i = template.start_i, template.end_i do
-        lines[i] = template.lines[i]
+    if has_run_template then
+        for i = run_template.start_i, run_template.end_i do
+            lines[i] = run_template.lines[i]
+        end
+    end
+    if has_template then
+        for i = template.start_i, template.end_i do
+            lines[i] = template.lines[i]
+        end
     end
     for i = range.start_i, range.end_i do
         lines[i] = range.lines[i]

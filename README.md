@@ -292,7 +292,9 @@ Imports will be injected at the top of the buffer, automatically
 folded by default.
 
 Template code is injected between imports and the solution. Unlike other injected
-code, it is submitted and run together with your solution.
+code, it is submitted and run together with your solution. Use `run_template` for
+code that should only be sent when running (it is injected before `template` and
+omitted when submitting).
 
 ```lua
 injector = { ---@type table<lc.lang, lc.inject>
@@ -302,6 +304,7 @@ injector = { ---@type table<lc.lang, lc.inject>
             return default_imports
         end,
         template = { "from math import gcd" },
+        run_template = { "DEBUG = True" },
         after = { "def test():", "    print('test')" },
     },
     ["cpp"] = {
@@ -309,8 +312,13 @@ injector = { ---@type table<lc.lang, lc.inject>
             -- return a different list to omit default imports
             return { "#include <bits/stdc++.h>", "using namespace std;" }
         end,
-        template = [[
+        run_template = [[
 #define DEBUG
+]],
+        template = [[
+#ifdef DEBUG
+// debug helpers
+#endif
 ]],
         after = "int main() {}",
     },
