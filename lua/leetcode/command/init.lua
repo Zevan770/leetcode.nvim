@@ -274,32 +274,12 @@ function cmd.studyplan()
 
     local collections = require("leetcode.collection")
     local current = collections.current()
-    if current then
-        return cmd.open_collection_picker(current)
+    if not current then
+        cmd.menu()
+        return cmd.problems_page()
     end
 
-    local function choose(items)
-        if vim.tbl_isempty(items) then
-            return log.warn(
-                "No study plans or problem lists available. Join a study plan on the website or add a problem list in config."
-            )
-        end
-
-        local picker = require("leetcode.picker")
-        picker.collection(items, function(item)
-            if not item then
-                return
-            end
-            cmd.open_collection(item)
-        end)
-    end
-
-    collections.refresh_joined(function(_, err)
-        if err then
-            log.err(err)
-        end
-        choose(collections.dashboard_items())
-    end)
+    cmd.open_collection_picker(current)
 end
 
 ---@param old_question lc.ui.Question

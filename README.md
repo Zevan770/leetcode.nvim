@@ -393,9 +393,8 @@ image_support = true,
 
 - `daily` opens the question of today problem
 
-- `studyplan` opens the picker of the current study plan/problem list; if no
-  collection is selected yet, opens a collection selector with joined study
-  plans and configured problem lists
+- `studyplan` opens the picker of the current study plan/problem list; if none
+  is selected yet, opens the Problems page in the dashboard
 
 - `next` opens the next question in the current study plan/problem list
 

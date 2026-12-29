@@ -53,7 +53,6 @@ local translate = {
     ["invalid"] = "无效",
     ["question info"] = "问题信息",
     ["select a question"] = "选择一个问题",
-    ["select a collection"] = "选择题单",
     ["question is for premium users only"] = "问题仅限高级用户使用",
     ["no questions opened"] = "没有打开的问题",
     ["no current question found"] = "未找到当前问题",
